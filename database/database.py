@@ -1,9 +1,14 @@
+from dotenv import load_dotenv
 import sqlite3
 import json
+import os
+
+
+load_dotenv()
 
 ## CREACION Y CONEXION FACTURA EN LA BASE DE DATOS
 
-DB_NAME = "QComo2.db"
+DB_NAME = str(os.getenv("DB_NAME"))
 
 def get_conexion():
     connection = sqlite3.connect(DB_NAME) #Crea la conexion
