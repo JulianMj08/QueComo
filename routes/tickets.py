@@ -11,7 +11,7 @@ from security import get_current_user
 tickets_router = APIRouter()
 
 # ENDPONT PARA ENVIAR TICKETS A LA BASE DE DATOS.
-@tickets_router.post("/facturas") #back
+@tickets_router.post("  http://100.66.241.117:8001/analyze") #back
 async def upload_ticket(img: UploadFile = File(...), current_user = Depends(get_current_user) ):
 
     route = UPLOADS_DIR / img.filename
