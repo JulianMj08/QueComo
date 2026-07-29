@@ -38,12 +38,21 @@ async def upload_ticket(img: UploadFile = File(...), current_user = Depends(get_
                 # "archivo": imagen.filename Ya no necesitamos extraer la imagen(eso era solo para pruebas) ahora necesitamos solo extraer lo datos de la imagen
             } 
     else:
-        response = requests.post(
-            f"{AI_SERVICE_URL}/analyze",
-            files={"file": img}
-        )
+        with open(route, "rb") as f:
+            response = requests.post(
+                f"{AI_SERVICE_URL}/analyze",
+                files={
+                    "file": (
+                        img.filename,
+                        f,
+                        img.content_type
+                    )
+                }
+            )
     result = response.json()
     print(result)
+
+    save_ticket(current_user["id"], result)
 
     return {
             "mensaje": "Imagen procesada correctamente",
