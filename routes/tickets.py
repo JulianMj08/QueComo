@@ -43,5 +43,12 @@ async def upload_ticket(img: UploadFile = File(...), current_user = Depends(get_
             files={"file": img}
         )
     result = response.json()
-        
+    print(result)
+
+    return {
+            "mensaje": "Imagen procesada correctamente",
+            "resultado": result,
+                        
+    # "archivo": imagen.filename Ya no necesitamos extraer la imagen(eso era solo para pruebas) ahora necesitamos solo extraer lo datos de la imagen
+            } 
         # result = extract_ticket(str(route))
