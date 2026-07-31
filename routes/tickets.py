@@ -49,6 +49,11 @@ async def upload_ticket(img: UploadFile = File(...), current_user = Depends(get_
                     )
                 }
             )
+
+    print(response.status_code)
+    print(response.text)
+
+    response.raise_for_status()     
     result = response.json()
     print(result)
 
