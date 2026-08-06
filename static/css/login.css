@@ -1,0 +1,99 @@
+/* ============================================================
+   login.css — Estilos específicos de la página de Login
+   ============================================================ */
+
+.login-viewport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--spacing-3);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.login__header {
+  text-align: center;
+  margin-bottom: var(--spacing-4);
+}
+
+.login__logo {
+  margin: 0 auto var(--spacing-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login__logo svg {
+  width: 56px;
+  height: 56px;
+  color: var(--color-primary);
+}
+
+.login__title {
+  font-size: 1.5rem;
+  font-weight: var(--font-bold);
+  color: var(--color-text-primary);
+}
+
+.login__subtitle {
+  margin-top: var(--spacing-1);
+  font-size: .9375rem;
+  color: var(--color-text-secondary);
+}
+
+/* Campo password con botón mostrar/ocultar */
+.password-field {
+  position: relative;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-2);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-text-secondary);
+  transition: color var(--duration) var(--easing),
+              background-color var(--duration) var(--easing);
+}
+
+.password-toggle:hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+}
+
+.password-field .input {
+  padding-right: calc(var(--spacing-2) + 36px);
+}
+
+.login__actions {
+  margin-top: var(--spacing-3);
+}
+
+.login__alert {
+  margin-top: var(--spacing-2);
+  min-height: 1.5em;
+  text-align: center;
+}
+
+.login__alert[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.login__footer {
+  margin-top: var(--spacing-4);
+  text-align: center;
+  font-size: .875rem;
+  color: var(--color-text-secondary);
+}
