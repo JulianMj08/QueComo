@@ -2,88 +2,166 @@
 <html lang="es">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi despensa · QueComo</title>
 
-    <title>QueComo</title>
-
-    <link rel="stylesheet" href="/static/css/style.css">
-
+    <link rel="stylesheet" href="/static/css/variables.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
 </head>
 
 <body>
 
-    <button><a href="/perfil">Ver Perfil</a></button>
-    <button><a href="/">Inicio</a></button>
-    <button id="logout">Cerrar sesión</button>
-    <button id="logout">Boton de prueba</button>
+    <nav class="navbar" aria-label="Navegación principal">
+        <a href="/" class="navbar__brand" aria-label="QueComo, página de inicio">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v2" />
+                <path d="M5 7l1.5 1.5" />
+                <path d="M19 7l-1.5 1.5" />
+                <path d="M3 12h2" />
+                <path d="M19 12h2" />
+                <path d="M9 16l1.5-1.5" />
+                <path d="M15 16l-1.5-1.5" />
+                <path d="M12 21c-2.5-1.5-4-3.5-4-6a4 4 0 0 1 8 0c0 2.5-1.5 4.5-4 6Z" />
+            </svg>
+            <span>QueComo</span>
+        </a>
 
-
-    <div class="container">
-
-        <div class="card">
-
-            <h1>🧾 QueComo</h1>
-
-            <p>Tu despensa inteligente con IA</p>
-
-            <hr>
-
-            <h3>📷 Seleccionar factura</h3>
-
-            <input
-                type="file"
-                id="factura"
-                accept="image/*">
-
-         <button id="btnAnalizar">
-            Analizar factura
-        </button>
-
-        <p id="estado"></p>       
-
+        <div class="navbar__actions">
+            <a href="/perfil" class="navbar__link">Mi perfil</a>
+            <a href="/" class="navbar__link">Inicio</a>
         </div>
+    </nav>
 
-    </div>
+    <main class="dashboard">
 
-    <button id="btnDespensa">
+        <!-- Greeting -->
+        <header class="dashboard__welcome">
+            <h1 class="dashboard__title">Bienvenido de nuevo, <span id="userName">tú</span></h1>
+            <p class="dashboard__subtitle">Gestiona tu despensa de casa con IA.</p>
+        </header>
 
-    📦 Ver despensa
+        <!-- Upload invoice (primary action) -->
+        <section class="card card--upload" aria-labelledby="upload-title">
+            <h2 class="card__title" id="upload-title">📤 Subir factura</h2>
+            <p class="card__text">Haz una foto de tu ticket y deja que la IA lo convierta en productos.</p>
 
-</button>
+            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Selecciona o arrastra tu factura">
+                <input type="file" id="factura" class="dropzone__input" accept="image/*">
+                <label class="dropzone__label" for="factura">
+                    <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                    <span class="dropzone__title" id="dropzoneTitle">Arrastra tu factura aquí</span>
+                    <span class="dropzone__hint">o haz clic para seleccionarla</span>
+                </label>
+            </div>
 
-    <hr>
+            <div class="card__actions">
+                <button type="button" id="btnAnalizar" class="btn btn--block">
+                    <span class="spinner" id="analyzeSpinner" hidden></span>
+                    <span class="btn__label" id="btnLabel">Analizar factura</span>
+                </button>
+            </div>
 
-<div id="resultado" style="display: none;">
+            <p id="estado" class="dashboard__status" role="status" aria-live="polite"></p>
+        </section>
 
-    <h2>✔ Factura procesada</h2>
+        <!-- Two-column grid -->
+        <div class="dashboard__grid">
 
-    <p><strong>Empresa:</strong> <span id="empresa"></span></p>
+            <!-- Left column -->
+            <div class="dashboard__column">
 
-    <p><strong>Fecha:</strong> <span id="fecha"></span></p>
+                <section class="card" id="resultado" aria-labelledby="summary-title" hidden>
+                    <h2 class="card__title" id="summary-title">✔ Factura procesada</h2>
 
-    <p><strong>Total:</strong> <span id="total"></span></p>
+                    <dl class="summary">
+                        <div class="summary__row">
+                            <dt>Empresa</dt>
+                            <dd id="empresa">—</dd>
+                        </div>
+                        <div class="summary__row">
+                            <dt>Fecha</dt>
+                            <dd id="fecha">—</dd>
+                        </div>
+                        <div class="summary__row summary__row--total">
+                            <dt>Total</dt>
+                            <dd id="total">—</dd>
+                        </div>
+                    </dl>
+                </section>
 
-    <h3>Productos</h3>
+                <section class="card" aria-labelledby="products-title">
+                    <h2 class="card__title" id="products-title">🧾 Productos</h2>
+                    <p class="card__text">Los productos que reconoce la IA de tus facturas.</p>
+                    <div id="productos" class="productos"></div>
+                </section>
+            </div>
 
-    <div id="productos"></div>
+            <!-- Right column -->
+            <div class="dashboard__column">
 
-</div>
+                <section class="card" aria-labelledby="pantry-title">
+                    <h2 class="card__title" id="pantry-title">📦 Mi despensa</h2>
+                    <p class="card__text">Tu inventario actual según tus facturas.</p>
 
-<hr>
+                    <div class="card__actions">
+                        <button type="button" id="btnDespensa" class="btn btn--block">
+                            <span class="spinner" id="pantrySpinner" hidden></span>
+                            <span class="btn__label" id="pantryBtnLabel">Cargar despensa</span>
+                        </button>
+                    </div>
 
-<h2>📦 Mi despensa</h2>
+                    <div id="despensa" class="despensa">
+                        <p class="empty-state">Aún no hay productos. Sube tu primera factura.</p>
+                    </div>
+                </section>
 
-<div id="despensa">
+                <section class="card" aria-labelledby="quick-title">
+                    <h2 class="card__title" id="quick-title">🛒 Accesos rápidos</h2>
 
-    <p>Aún no hay productos.</p>
+                    <div class="quick">
+                        <button type="button" class="quick__item" id="btnDespensaQuick">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 8l-9-5-9 5 9 5 9-5Z" />
+                                <path d="M3 8v8l9 5 9-5V8" />
+                                <path d="M12 13v8" />
+                            </svg>
+                            <span>Ver despensa</span>
+                        </button>
 
-</div>
+                        <a href="/perfil" class="quick__item">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                            <span>Ver perfil</span>
+                        </a>
+
+                        <button type="button" id="logout" class="quick__item quick__item--danger">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                <polyline points="16 17 21 12 16 7" />
+                                <line x1="21" y1="12" x2="9" y2="12" />
+                            </svg>
+                            <span>Cerrar sesión</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
 
     <script src="/static/js/app.js"></script>
-
 </body>
 
 </html>

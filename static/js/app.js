@@ -1,153 +1,239 @@
-const despensa = document.getElementById("despensa");
-const btnDespensa = document.getElementById("btnDespensa");
-
 const token = localStorage.getItem("token");
 
+const userName = document.getElementById("userName");
+const inputFactura = document.getElementById("factura");
+const btnAnalizar = document.getElementById("btnAnalizar");
+const analyzeSpinner = document.getElementById("analyzeSpinner");
+const btnLabel = document.getElementById("btnLabel");
+const estado = document.getElementById("estado");
+const btnDespensa = document.getElementById("btnDespensa");
+const btnDespensaQuick = document.getElementById("btnDespensaQuick");
+const pantrySpinner = document.getElementById("pantrySpinner");
+const pantryBtnLabel = document.getElementById("pantryBtnLabel");
+const despensa = document.getElementById("despensa");
+const logout = document.getElementById("logout");
+const dropzone = document.getElementById("dropzone");
+const dropzoneTitle = document.getElementById("dropzoneTitle");
+
 if (!token) {
-    window.location.href = "/login"; 
+    window.location.href = "/login";
 }
 
-const logout = document.getElementById("logout");
+function redirectLogin() {
+    localStorage.removeItem("token");
+    window.location.href = "/login";
+}
 
+/* ————— Saludo al usuario ————— */
+async function loadUserName() {
+    try {
+        const res = await fetch("/api/perfil", {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!res.ok) {
+            redirectLogin();
+            return;
+        }
+
+        const data = await res.json();
+        userName.textContent = data.name;
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+loadUserName();
+
+/* ————— Cerrar sesión ————— */
 logout.addEventListener("click", () => {
-    
     localStorage.removeItem("token");
     window.location.href = "/";
-})
+});
 
-btnDespensa.addEventListener("click", async () => {
-
-    const res = await fetch("/despensa", { // Este fecth trae los datos de los productos que hay en la dispensa.
-    headers: {
-        Authorization: `Bearer ${token}`
+/* ————— Despensa ————— */
+function setPantryLoading(isLoading) {
+    btnDespensa.disabled = isLoading;
+    if (btnDespensaQuick) {
+        btnDespensaQuick.disabled = isLoading;
     }
-})
-    
-//     .then(async res => {
+    pantryBtnLabel.textContent = isLoading ? "Cargando..." : "Cargar despensa";
+    pantrySpinner.hidden = !isLoading;
+}
 
-//     if (res.status === 401) {
-//         localStorage.removeItem("token");
-//         window.location.href = "/login";
-//         return;
-//     }
-
-//     return res.json();
-// });
-
-    console.log("este es el token ", token);
-    
-    const data = await res.json();
-
-    console.log(data)
+function renderPantry(productos) {
     despensa.innerHTML = "";
 
-    data.productos.forEach(producto => {
+    if (productos.length === 0) {
+        despensa.innerHTML = `<p class="empty-state">Aún no hay productos. Sube tu primera factura.</p>`;
+        return;
+    }
 
+    productos.forEach(producto => {
         const tarjeta = document.createElement("div");
         tarjeta.className = "producto-despensa";
         tarjeta.innerHTML = `
-
-            <span>
-                🛒 ${producto.nombre}
-            </span>
-
-            <strong>
-                ${producto.precio}
-            </strong>
+            <span>🛒 ${producto.nombre || "Producto"}</span>
+            <strong>${producto.precio || ""}</strong>
         `;
-
         despensa.appendChild(tarjeta);
-
     });
+}
 
-});
+async function loadPantry() {
+    setPantryLoading(true);
 
-// --------------------------------------------------------
-const inputFactura = document.getElementById("factura");
-const boton = document.getElementById("btnAnalizar");
-const estado = document.getElementById("estado");
+    try {
+        const res = await fetch("/despensa", {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
 
-boton.addEventListener("click", async () => {
+        if (res.status === 401) {
+            redirectLogin();
+            return;
+        }
 
+        const data = await res.json();
+        renderPantry(data.productos || []);
+    } catch (error) {
+        console.error(error);
+        despensa.innerHTML = `<p class="empty-state">No se pudo cargar la despensa.</p>`;
+    } finally {
+        setPantryLoading(false);
+    }
+}
+
+btnDespensa.addEventListener("click", loadPantry);
+if (btnDespensaQuick) {
+    btnDespensaQuick.addEventListener("click", () => {
+        loadPantry();
+        despensa.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+}
+
+/* ————— Análisis de factura ————— */
+function setAnalyzing(isLoading) {
+    btnAnalizar.disabled = isLoading;
+    btnLabel.textContent = isLoading ? "Procesando..." : "Analizar factura";
+    analyzeSpinner.hidden = !isLoading;
+}
+
+function renderProducts(productos) {
+    const contenedor = document.getElementById("productos");
+    contenedor.innerHTML = "";
+
+    if (productos.length === 0) {
+        contenedor.innerHTML = `<p class="empty-state">La factura no tenía productos reconocibles.</p>`;
+        return;
+    }
+
+    productos.forEach(producto => {
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "producto";
+        tarjeta.innerHTML = `
+            <div class="producto-info">
+                <div class="producto-nombre">🛒 ${producto.nombre || "Producto"}</div>
+            </div>
+            <div class="producto-precio">${producto.precio || ""}</div>
+        `;
+        contenedor.appendChild(tarjeta);
+    });
+}
+
+async function analizarFactura() {
     if (inputFactura.files.length === 0) {
-
-        alert("Selecciona una factura.");
+        estado.textContent = "Selecciona una factura.";
         return;
     }
 
     const archivo = inputFactura.files[0];
-
     const formData = new FormData();
-
-    formData.append("img", archivo); // dice img porque es asi como lo cree en el endpoint en el backend.
+    formData.append("img", archivo);
 
     estado.textContent = "Procesando factura...";
+    setAnalyzing(true);
 
     try {
         const respuesta = await fetch("/facturas", {
-
             method: "POST",
             headers: {
                 Authorization: `Bearer ${token}`
             },
-            body: formData,
+            body: formData
         });
 
-        const datos = await respuesta.json(); // Creamos la salida en formato json
+        if (respuesta.status === 401) {
+            redirectLogin();
+            return;
+        }
 
-        console.log(respuesta.status);
-        console.log(datos);
-        
-        // Creamos las constantes de cada dato que se mostrara por pantalla
-        const resultado = document.getElementById("resultado");
-        const empresa = document.getElementById("empresa");
-        const fecha = document.getElementById("fecha");
-        const total = document.getElementById("total");
-        const productos = document.getElementById("productos");
+        const datos = await respuesta.json();
+        const factura = datos.resultado;
 
-        const factura = datos.resultado; // creamos una constante la cual es la contenedora de la respuesta
+        document.getElementById("empresa").textContent = factura.empresa || "—";
+        document.getElementById("fecha").textContent = factura.fecha || "—";
+        document.getElementById("total").textContent = factura.total || "—";
 
-        // Agregamos los datos al DOM
-        empresa.textContent = factura.empresa;
-        fecha.textContent = factura.fecha;
-        total.textContent = factura.total;
+        renderProducts(factura.productos || []);
 
-        productos.innerHTML = "";
-        
-        // Recorremos el array de todos los productos para luego mostrarlos
-        factura.productos.forEach(producto => {
-
-        const tarjeta = document.createElement("div");
-
-        tarjeta.className = "producto";
-
-        tarjeta.innerHTML = `
-
-        <div class="producto-info">
-            <div class="producto-nombre">
-                🛒 ${producto.nombre}
-            </div>
-        </div>
-
-        <div class="producto-precio">
-            ${producto.precio}
-        </div>
-    `;
-
-    productos.appendChild(tarjeta);
-
-});
-        // Mostramos el contenido
-        resultado.style.display = "block";
-        console.log(datos);
+        document.getElementById("resultado").hidden = false;
         estado.textContent = "✅ Factura procesada correctamente.";
-
-    }
-
-    catch (error) {
+    } catch (error) {
         console.error(error);
         estado.textContent = "❌ Error al procesar la factura.";
+    } finally {
+        setAnalyzing(false);
     }
-    
+}
 
-});
+btnAnalizar.addEventListener("click", analizarFactura);
+
+/* ————— Drag & Drop ————— */
+function setDropzoneTitle(text) {
+    if (dropzoneTitle) {
+        dropzoneTitle.textContent = text;
+    }
+}
+
+function setupDropzone() {
+    ["dragenter", "dragover"].forEach(eventName => {
+        dropzone.addEventListener(eventName, event => {
+            event.preventDefault();
+            dropzone.classList.add("dropzone--dragover");
+        });
+    });
+
+    ["dragleave", "drop"].forEach(eventName => {
+        dropzone.addEventListener(eventName, event => {
+            event.preventDefault();
+            dropzone.classList.remove("dropzone--dragover");
+        });
+    });
+
+    dropzone.addEventListener("drop", event => {
+        const file = event.dataTransfer.files[0];
+        if (!file) {
+            return;
+        }
+        inputFactura.files = event.dataTransfer.files;
+        setDropzoneTitle(file.name);
+    });
+
+    dropzone.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            inputFactura.click();
+        }
+    });
+
+    inputFactura.addEventListener("change", () => {
+        const file = inputFactura.files[0];
+        setDropzoneTitle(file ? file.name : "Arrastra tu factura aquí");
+    });
+}
+
+setupDropzone();
