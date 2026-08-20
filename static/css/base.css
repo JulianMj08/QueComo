@@ -208,3 +208,8 @@ input:focus-visible {
   border-color: var(--color-secondary);
   color: var(--color-secondary);
 }
+
+/* ——— Hidden ——— */
+[hidden] {
+  display: none !important;
+}

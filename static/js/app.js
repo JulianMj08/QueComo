@@ -1,5 +1,6 @@
 const token = localStorage.getItem("token");
 
+const greetingWord = document.getElementById("greetingWord");
 const userName = document.getElementById("userName");
 const inputFactura = document.getElementById("factura");
 const btnAnalizar = document.getElementById("btnAnalizar");
@@ -25,6 +26,13 @@ function redirectLogin() {
 }
 
 /* ————— Saludo al usuario ————— */
+function updateGreeting() {
+    if (localStorage.getItem("qcomo:visited") && greetingWord) {
+        greetingWord.textContent = "Bienvenido de nuevo";
+    }
+    localStorage.setItem("qcomo:visited", "1");
+}
+
 async function loadUserName() {
     try {
         const res = await fetch("/api/perfil", {
@@ -45,6 +53,7 @@ async function loadUserName() {
     }
 }
 
+updateGreeting();
 loadUserName();
 
 /* ————— Cerrar sesión ————— */

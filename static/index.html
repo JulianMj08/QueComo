@@ -33,8 +33,11 @@
         </a>
 
         <div class="navbar__links">
-            <a href="/login" class="navbar__link navbar__link--ghost">Login</a>
-            <a href="/registro" class="btn navbar__link--cta">Crear cuenta</a>
+            <div class="navbar__auth" id="navbarAuth">
+                <a href="/login" class="navbar__link navbar__link--ghost">Login</a>
+                <a href="/registro" class="btn navbar__link--cta">Crear cuenta</a>
+            </div>
+            <a href="/app" class="btn navbar__link--cta" id="navbarDashboard" hidden>Mi despensa</a>
         </div>
     </nav>
 
@@ -49,8 +52,11 @@
                     en una despensa organizada. Ahorra tiempo y olvídate de buscar qué te falta.
                 </p>
                 <div class="hero__actions">
-                    <a href="/registro" class="btn btn--lg">Crear cuenta</a>
-                    <a href="/login" class="btn btn--secondary btn--lg">Iniciar sesión</a>
+                    <div class="hero__auth" id="heroAuth">
+                        <a href="/registro" class="btn btn--lg">Crear cuenta</a>
+                        <a href="/login" class="btn btn--secondary btn--lg">Iniciar sesión</a>
+                    </div>
+                    <a href="/app" class="btn btn--lg" id="heroDashboard" hidden>Ir a mi despensa</a>
                 </div>
             </div>
 
@@ -240,7 +246,8 @@
         <section class="section cta" aria-labelledby="cta-titulo">
             <h2 class="cta__title" id="cta-titulo">Empieza hoy a ordenar tu despensa</h2>
             <p class="cta__text">Crea tu cuenta gratis y deja que la IA se encargue de tu cocina.</p>
-            <a href="/registro" class="btn btn--lg">Crear cuenta</a>
+            <a href="/registro" class="btn btn--lg" id="ctaAuth">Crear cuenta</a>
+            <a href="/app" class="btn btn--lg" id="ctaDashboard" hidden>Ir a mi despensa</a>
         </section>
     </main>
 
@@ -269,6 +276,8 @@
 
         <p class="footer__copy">© 2026 QueComo. Todos los derechos reservados.</p>
     </footer>
+
+    <script src="/static/js/landing.js"></script>
 </body>
 
 </html>
