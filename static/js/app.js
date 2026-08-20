@@ -72,6 +72,69 @@ function setPantryLoading(isLoading) {
     pantrySpinner.hidden = !isLoading;
 }
 
+function normalizeName(name) {
+    return name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+}
+
+function levenshtein(a, b) {
+    const m = a.length;
+    const n = b.length;
+    if (m === 0) return n;
+    if (n === 0) return m;
+
+    const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+    for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+            dp[i][j] = Math.min(
+                dp[i - 1][j] + 1,
+                dp[i][j - 1] + 1,
+                dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+            );
+        }
+    }
+    return dp[m][n];
+}
+
+function isSimilar(a, b) {
+    if (a === b) return true;
+    const minLen = Math.min(a.length, b.length);
+    const maxDist = Math.max(2, Math.round(minLen * 0.15));
+    return levenshtein(a, b) <= maxDist;
+}
+
+function countProducts(productos) {
+    const groups = [];
+
+    productos.forEach(producto => {
+        const original = (producto.nombre || producto.descripcion || "Producto").trim();
+        const key = normalizeName(original);
+
+        let group = groups.find(g => g.key === key || isSimilar(g.key, key));
+
+        if (!group) {
+            group = { key, name: original, count: 0, spellings: {} };
+            groups.push(group);
+        }
+
+        group.count += 1;
+        group.spellings[original] = (group.spellings[original] || 0) + 1;
+
+        if (group.spellings[original] > (group.spellings[group.name] || 0)) {
+            group.name = original;
+        }
+    });
+
+    return groups;
+}
+
 function renderPantry(productos) {
     despensa.innerHTML = "";
 
@@ -80,12 +143,14 @@ function renderPantry(productos) {
         return;
     }
 
-    productos.forEach(producto => {
+    const groups = countProducts(productos);
+
+    groups.forEach(({ name, count }) => {
         const tarjeta = document.createElement("div");
         tarjeta.className = "producto-despensa";
         tarjeta.innerHTML = `
-            <span>🛒 ${producto.nombre || "Producto"}</span>
-            <strong>${producto.precio || ""}</strong>
+            <span>🛒 ${name}</span>
+            <strong>× ${count}</strong>
         `;
         despensa.appendChild(tarjeta);
     });
