@@ -41,13 +41,18 @@ async function loadUserName() {
             }
         });
 
-        if (!res.ok) {
+        if (res.status === 401) {
             redirectLogin();
             return;
         }
 
+        if (!res.ok) {
+            console.error("No se pudo cargar perfil", res.status);
+            return;
+        }
+
         const data = await res.json();
-        userName.textContent = data.name;
+        if (userName) userName.textContent = data.name;
     } catch (error) {
         console.error(error);
     }
@@ -57,10 +62,12 @@ updateGreeting();
 loadUserName();
 
 /* ————— Cerrar sesión ————— */
-logout.addEventListener("click", () => {
-    localStorage.removeItem("token");
-    window.location.href = "/";
-});
+if (logout) {
+    logout.addEventListener("click", () => {
+        localStorage.removeItem("token");
+        window.location.href = "/";
+    });
+}
 
 /* ————— Despensa ————— */
 function setPantryLoading(isLoading) {

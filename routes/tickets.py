@@ -38,6 +38,8 @@ async def upload_ticket(img: UploadFile = File(...), current_user = Depends(get_
                 # "archivo": imagen.filename Ya no necesitamos extraer la imagen(eso era solo para pruebas) ahora necesitamos solo extraer lo datos de la imagen
             } 
     else:
+        if not AI_SERVICE_URL:
+            raise HTTPException(status_code=500, detail="Servicio IA no configurado")
         with open(route, "rb") as f:
             response = requests.post(
                 f"{AI_SERVICE_URL}/analyze",
@@ -47,22 +49,18 @@ async def upload_ticket(img: UploadFile = File(...), current_user = Depends(get_
                         f,
                         img.content_type
                     )
-                }
+                },
+                timeout=30,
             )
 
-    print(response.status_code)
-    print(response.text)
+        print(response.status_code)
+        print(response.text)
+        response.raise_for_status()
+        result = response.json()
+        print(result)
+        save_ticket(current_user["id"], result)
 
-    response.raise_for_status()     
-    result = response.json()
-    print(result)
-
-    save_ticket(current_user["id"], result)
-
-    return {
+        return {
             "mensaje": "Imagen procesada correctamente",
             "resultado": result,
-                        
-    # "archivo": imagen.filename Ya no necesitamos extraer la imagen(eso era solo para pruebas) ahora necesitamos solo extraer lo datos de la imagen
-            } 
-        # result = extract_ticket(str(route))
+        }

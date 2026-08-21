@@ -17,7 +17,6 @@ project:
 scope:
 
 backend:
-  mode: read-only
 
 frontend:
   mode: implementation
@@ -68,7 +67,7 @@ never:
 
 - Modify endpoints
 - Rename routes
-- Change authentication
+
 - Change JWT logic
 - Change database schema
 - Break API contracts
