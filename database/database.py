@@ -109,7 +109,7 @@ def get_ticket(user_id):
 
     return rows
 
-## CREAR USUARIO EN LA TABLA USERS
+## CREAR USUARIO EN LA TABLA USERS (password ya hasheado con security.hash_password)
 def create_user(name, email, password):
 
     conexion = get_conexion()
@@ -121,34 +121,53 @@ def create_user(name, email, password):
         INSERT INTO users(name, email, password)
         VALUES (?, ?, ?)
         """,
-        (name, email, password)
+        (name.strip(), email.strip().lower(), password)
     )
 
     conexion.commit()
 
-    conexion.close()        
-
-def login_user(email, password):
-
-    conexion = get_conexion()
-
-    cursor = conexion.cursor()
-
-    cursor.execute(
-        """
-        SELECT *
-        FROM users
-        WHERE email = ?
-        AND password = ?
-        """,
-        (email, password)
-    )
-
-    user = cursor.fetchone()
-
     conexion.close()
 
-    return user
+def login_user(email, password):
+    # Legacy: delega a get_user_by_email + verify (soporta pbkdf2 y bcrypt)
+    # El fallback plano es TEMPORAL solo para migración: si coincide, migra a hash.
+    import hashlib, hmac
+    from database.database import get_user_by_email as _get
+
+    user = _get(email.strip().lower())
+    if user is None:
+        return None
+    stored = user["password"]
+    if stored.startswith("$2b$") or stored.startswith("$2a$"):
+        try:
+            import bcrypt
+            if bcrypt.checkpw(password.encode("utf-8"), stored.encode("utf-8")):
+                return user
+        except Exception:
+            return None
+        return None
+    if "$" in stored:
+        try:
+            salt, hex_hash = stored.split("$", 1)
+            dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 200_000)
+            if hmac.compare_digest(dk.hex(), hex_hash):
+                return user
+        except Exception:
+            return None
+        return None
+    else:
+        # Temporal: plano heredado -> verifica y migra automáticamente
+        if hmac.compare_digest(stored, password):
+            try:
+                import hashlib as _hl, secrets as _sec
+                salt = _sec.token_hex(16)
+                dk = _hl.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 200_000)
+                new_hash = f"{salt}${dk.hex()}"
+                update_user_password(user["id"], new_hash)
+            except Exception:
+                pass
+            return user
+        return None
 
 def get_user_by_email(email):
 
@@ -170,4 +189,21 @@ def get_user_by_email(email):
     conexion.close()
 
     return user
+
+def update_user_password(user_id: int, new_hashed: str):
+
+    conexion = get_conexion()
+
+    cursor = conexion.cursor()
+
+    cursor.execute(
+        """
+        UPDATE users SET password = ? WHERE id = ?
+        """,
+        (new_hashed, user_id),
+    )
+
+    conexion.commit()
+
+    conexion.close()
 

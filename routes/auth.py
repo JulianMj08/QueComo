@@ -1,67 +1,95 @@
-from fastapi import APIRouter
-
-import json
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, status
+from fastapi.responses import JSONResponse, FileResponse
+import sqlite3
 
 from models.schemas import RegisterUser
 from models.schemas import LoginUser
-from database.database import create_user
-from database.database import login_user
-from security import create_access_token
+from database.database import create_user, get_user_by_email, update_user_password
+from security import create_access_token, hash_password, verify_password
+import hmac
 
 auth_router = APIRouter()
 #--------------------- BACK ---------------------
-#ENDPONT PARA ENVIAR LA CREACION NUEVO USUARIO.  
+# ENDPOINT PARA CREAR NUEVO USUARIO — MVP: validación + hash + email único
 @auth_router.post("/registro")
 def new_user_registered(user: RegisterUser):
 
-    create_user(
-        user.name,
-        user.email,
-        user.password
-    )
+    email_norm = user.email.strip().lower()
+    name_norm = user.name.strip()
 
-    access_token = create_access_token({
-        "sub": user.email    
-})
+    # Evitar duplicados con mensaje claro pero sin exponer datos innecesarios
+    existing = get_user_by_email(email_norm)
+    if existing is not None:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={
+                "success": False,
+                "message": "Ese correo ya está registrado. Inicia sesión.",
+            },
+        )
+
+    hashed = hash_password(user.password)
+
+    try:
+        create_user(name_norm, email_norm, hashed)
+    except sqlite3.IntegrityError:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={
+                "success": False,
+                "message": "Ese correo ya está registrado. Inicia sesión.",
+            },
+        )
+
+    access_token = create_access_token({"sub": email_norm})
     return {
         "message": "Usuario creado correctamente",
-
-         "success": True,
-
-        "token": access_token, #El backend le va a devolver el token a register.js
+        "success": True,
+        "token": access_token,
     }
 
 @auth_router.post("/login")
-def login(user: LoginUser):
+def login(payload: LoginUser):
 
-    print("Entró al endpoint login")
-    print(user)
+    email_norm = payload.email.strip().lower()
 
-    user = login_user(
-        user.email,
-        user.password
-    )
+    user = get_user_by_email(email_norm)
 
+    # Error genérico para no revelar si el email existe o no
     if user is None:
-        return {
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={
+                "success": False,
+                "message": "Credenciales incorrectas",
+            },
+        )
 
-            "success": False,
-            "message": "Credenciales incorrectas"
+    stored = user["password"]
 
-        }
+    # Fallback temporal SOLO para migración de contraseñas en plano heredadas:
+    # si verify falla pero coincide en texto plano, migra automáticamente a hash
+    # y no queda como método permanente.
+    if not verify_password(payload.password, stored):
+        is_plain = "$" not in stored and not stored.startswith("$2")
+        if is_plain and hmac.compare_digest(stored, payload.password):
+            # Migración automática: reemplaza plano por hash seguro
+            new_hash = hash_password(payload.password)
+            update_user_password(user["id"], new_hash)
+        else:
+            return JSONResponse(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                content={
+                    "success": False,
+                    "message": "Credenciales incorrectas",
+                },
+            )
 
-    access_token = create_access_token({
-        "sub": user["email"]    
-})
+    access_token = create_access_token({"sub": user["email"]})
     return {
-
         "success": True,
-
         "message": "Bienvenido",
-
         "token": access_token,
-
     }   
 
 #--------------------- FRONT ---------------------

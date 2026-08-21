@@ -94,16 +94,43 @@ form.addEventListener("submit", async (event) => {
             body: JSON.stringify(user)
         });
 
-        const data = await response.json();
+        let data;
+        try {
+            data = await response.json();
+        } catch {
+            data = {};
+        }
 
-        if (data.success && data.token) {
+        if (response.ok && data.success && data.token) {
             localStorage.setItem("token", data.token);
             showAlert("");
             window.location.href = "/app";
-        } else {
-            localStorage.removeItem("token");
-            showAlert(data.message || "Credenciales incorrectas");
+            return;
         }
+
+        localStorage.removeItem("token");
+
+        // 422 validación de Pydantic -> mapear a campos
+        if (response.status === 422 && data.detail) {
+            const details = Array.isArray(data.detail) ? data.detail : [data.detail];
+            const clean = (m) => String(m || "Dato inválido").replace(/^Value error,\s*/i, "");
+            let shown = false;
+            details.forEach((err) => {
+                const loc = err.loc ? err.loc.join(".") : "";
+                const msg = clean(err.msg);
+                if (loc.includes("email")) {
+                    setInputError(fieldEmail, emailError, msg);
+                    shown = true;
+                } else if (loc.includes("password")) {
+                    setInputError(fieldPassword, passwordError, msg);
+                    shown = true;
+                }
+            });
+            if (!shown) showAlert("Revisa los datos introducidos.");
+            return;
+        }
+
+        showAlert(data.message || data.detail || "Credenciales incorrectas");
     } catch (error) {
         console.error(error);
         showAlert("Error al iniciar sesión. Inténtalo de nuevo.");
