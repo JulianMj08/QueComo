@@ -3,6 +3,8 @@
 # -----------------------------
 
 __pycache__/
+*.py[cod]
+.python-version
 *.pyc
 *.pyo
 *.pyd
@@ -12,6 +14,7 @@ __pycache__/
 # -----------------------------
 
 venv/
+venv-*/
 .venv/
 env/
 
